@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sakura Galaxy Gallery - Premium Edition</title>
+    <style>
+        /* ล้างค่าพื้นฐานเพื่อให้ BG เต็มจอจริงๆ */
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: white;
+            /* 1. เปลี่ยน background-color เป็นโปร่งใส เพื่อให้เห็นรูปด้านหลังชัดขึ้น */
+            background-color: transparent; 
+            overflow-x: hidden;
+        }
+
+        /* 2. ปรับปรุงพื้นหลังให้เต็มจอ (Fixed Background) */
+        #bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: url("img/ChatGPT Image 17 ก.พ. 2569 20_37_59.png") center center / cover no-repeat;
+            background-attachment: fixed;
+            z-index: -3;
+        }
+
+        /* 3. เอา Overlay สีดำออก หรือทำให้จางลงมากๆ */
+        #bg-overlay {
+            position: fixed;
+            inset: 0;
+            /* เปลี่ยนเป็นแบบใส หรือเอาบรรทัด background นี้ออกไปเลยก็ได้ครับ */
+            background: none; 
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* Galaxy Particles (จุดดาวระยิบระยับ) */
+        #particles {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            opacity: 0.7;
+        }
+
+        /* Logo จัดวางให้กึ่งกลางและลอยเด่น */
+        #logo {
+            display: block;
+            margin: 60px auto 40px;
+            width: 50%;
+            max-width: 350px;
+            filter: drop-shadow(0 0 15px rgba(255,182,193,0.6));
+            position: relative;
+            z-index: 2;
+            transition: transform 0.3s ease;
+        }
+        #logo:hover {
+            transform: scale(1.05);
+        }
+
+        /* Glass Container (กรอบกระจกใส) */
+        .glass {
+            /* ปรับความใสของกรอบเพื่อให้เห็น BG ทะลุผ่านได้สวยขึ้น */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px) saturate(150%);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 40px;
+            padding: 60px 40px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 80px;
+        }
+
+        /* Gallery Layout (Masonry Style) */
+        .gallery {
+            column-count: 4;
+            column-gap: 25px;
+        }
+
+        @media(max-width: 1100px) { .gallery { column-count: 3; } }
+        @media(max-width: 800px) { 
+            .gallery { column-count: 2; } 
+            .glass { padding: 25px 15px; border-radius: 20px; }
+            #logo { width: 75%; }
+        }
+
+        /* Card System (การ์ดรูปภาพ) */
+        .card-img {
+            break-inside: avoid;
+            margin-bottom: 25px;
+            perspective: 1200px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .card-inner.flip {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .card-front img {
+            width: 100%;
+            display: block;
+            filter: brightness(0.9);
+            transition: filter 0.3s ease;
+        }
+        .card-front:hover img {
+            filter: brightness(1.1);
+        }
+
+        .card-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: rotateY(180deg);
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-align: center;
+            padding: 20px;
+            text-transform: uppercase;
+            color: #ffb6c1; 
+            text-shadow: 0 0 10px rgba(255,182,193,0.5);
+        }
+
+        /* Full Screen Viewer */
+        #viewer {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        #zoomImg {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 8px;
+            box-shadow: 0 0 60px rgba(0,0,0,1);
+            transition: transform 0.2s ease-out;
+        }
+
+        /* Music Button */
+        .music-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1001;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 20px;
+        }
+
+        /* Sakura Petals */
+        .sakura {
+            position: fixed;
+            top: -50px;
+            pointer-events: none;
+            z-index: 5;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="bg"></div>
+<div id="bg-overlay"></div>
+<canvas id="particles"></canvas>
+
+<audio id="bgm" loop>
+    <source src="Music/AA.wav" type="audio/wav">
+</audio>
+
+<img src="img/333.png" id="logo" alt="Logo">
+
+<div style="max-width: 1300px; margin: auto; position: relative; z-index: 2; padding: 0 20px;">
+    <div class="glass">
+        <div class="gallery" id="gallery"></div>
+    </div>
+</div>
+
+<div id="viewer">
+    <img id="zoomImg" src="" alt="Zoomed View">
+</div>
+
+<div class="music-btn" id="musicBtn">▶</div>
+
+<script>
+/* 1. GALAXY PARTICLES */
+const canvas = document.getElementById("particles");
+const ctx = canvas.getContext("2d");
+let stars = [];
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+document.addEventListener("mousemove", e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+
+for (let i = 0; i < 180; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5,
+        depth: Math.random() * 2.5
+    });
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+        let dx = (mouse.x - canvas.width / 2) * 0.0008 * s.depth;
+        let dy = (mouse.y - canvas.height / 2) * 0.0008 * s.depth;
+        ctx.beginPath();
+        ctx.arc(s.x + dx * 100, s.y + dy * 100, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.fill();
+    });
+    requestAnimationFrame(animate);
+}
+animate();
+
+/* 2. AUTO GALLERY GENERATOR */
+const gallery = document.getElementById("gallery");
+const images = [
+    "img/GG1.webp", "img/GG2.jpg", "img/GG3.jpg",
+    "img/GG3.jpg", "img/GG4.jpg", "img/GG5.jpg", "img/GG6.jpg"
+];
+
+images.forEach(name => {
+    let card = document.createElement("div");
+    card.className = "card-img";
+    let displayName = name.split("/")[1].split(".")[0].replace(/^z\d\s*/, "").trim();
+
+    card.innerHTML = `
+        <div class="card-inner">
+            <div class="card-front">
+                <img src="${name}" loading="lazy">
+            </div>
+            <div class="card-back">
+                <span>${displayName}</span>
+            </div>
+        </div>
+    `;
+    gallery.appendChild(card);
+});
+
+/* 3. CARD INTERACTION */
+function initCards() {
+    document.querySelectorAll(".card-img").forEach(card => {
+        let inner = card.querySelector(".card-inner");
+        card.addEventListener("mouseenter", () => inner.classList.add("flip"));
+        card.addEventListener("mouseleave", () => {
+            inner.classList.remove("flip");
+            card.style.transform = "rotateX(0) rotateY(0) scale(1)";
+        });
+        card.addEventListener("mousemove", e => {
+            if (inner.classList.contains("flip")) return;
+            let rect = card.getBoundingClientRect();
+            let x = e.clientX - rect.left;
+            let y = e.clientY - rect.top;
+            let rx = -(y - rect.height / 2) / 15;
+            let ry = (x - rect.width / 2) / 15;
+            card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.04)`;
+        });
+    });
+}
+initCards();
+
+/* 4. IMAGE VIEWER */
+const viewer = document.getElementById("viewer");
+const zoomImg = document.getElementById("zoomImg");
+let scale = 1, pos = { x: 0, y: 0 }, drag = false, start = { x: 0, y: 0 };
+
+document.addEventListener("click", e => {
+    const card = e.target.closest(".card-img");
+    if (!card) return;
+    const img = card.querySelector("img");
+    viewer.style.display = "flex";
+    zoomImg.src = img.src;
+    scale = 1; pos = { x: 0, y: 0 };
+    updateTransform();
+});
+
+viewer.addEventListener("wheel", e => {
+    e.preventDefault();
+    scale += e.deltaY * -0.001;
+    scale = Math.min(Math.max(0.5, scale), 4);
+    updateTransform();
+}, { passive: false });
+
+zoomImg.addEventListener("mousedown", e => {
+    drag = true;
+    start.x = e.clientX - pos.x;
+    start.y = e.clientY - pos.y;
+    zoomImg.style.cursor = "grabbing";
+});
+
+window.addEventListener("mouseup", () => {
+    drag = false;
+    zoomImg.style.cursor = "grab";
+});
+
+window.addEventListener("mousemove", e => {
+    if (!drag) return;
+    pos.x = e.clientX - start.x;
+    pos.y = e.clientY - start.y;
+    updateTransform();
+});
+
+function updateTransform() {
+    zoomImg.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
+}
+
+viewer.onclick = e => { if (e.target === viewer) viewer.style.display = "none"; };
+
+/* 5. SAKURA FALLING EFFECT */
+function createSakura() {
+    let s = document.createElement("img");
+    s.src = "img/sakura.png"; 
+    s.className = "sakura";
+    let size = 10 + Math.random() * 20;
+    s.style.width = size + "px";
+    s.style.left = Math.random() * window.innerWidth + "px";
+    let wind = (Math.random() - 0.5) * 350;
+    let duration = 7000 + Math.random() * 5000;
+
+    s.animate([
+        { transform: "translateY(-60px) rotate(0deg)", opacity: 0 },
+        { opacity: 1, offset: 0.1 },
+        { transform: `translate(${wind}px, 110vh) rotate(${360 + Math.random() * 720}deg)`, opacity: 0 }
+    ], { duration: duration, easing: 'linear' });
+
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), duration);
+}
+setInterval(createSakura, 400);
+
+/* 6. MUSIC CONTROL */
+const bgm = document.getElementById("bgm");
+const btn = document.getElementById("musicBtn");
+btn.onclick = () => {
+    if (bgm.paused) {
+        bgm.play().catch(err => console.log("User must interact first"));
+        btn.innerHTML = "⏸";
+    } else {
+        bgm.pause();
+        btn.innerHTML = "▶";
+    }
+};
+</script>
+
+</body>
+</html>
